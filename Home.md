@@ -9,3 +9,7 @@ Welcome to the FFmpeg wiki!
 [RTSP协议相关知识](https://blog.csdn.net/kyl282889543/article/details/97371688)
 
 [FFmpeg学习之三（视音频流播放--IOS）](https://blog.csdn.net/kyl282889543/article/details/97568001)
+
+[FFmpeg学习之六（常用结构体）](https://blog.csdn.net/kyl282889543/article/details/97630124)
+
+[FFmpeg学习之七（视音频流缓存）](https://blog.csdn.net/kyl282889543/article/details/97885873)
