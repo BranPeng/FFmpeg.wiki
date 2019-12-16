@@ -278,3 +278,147 @@ socket.io 使用 emit 方法发送消息。它可以带一些参数，这些参�
 以上就是 socket.io 的使用，是不是非常的简单？
 
 ### 创建 RTCPeerConnection
+
+信令系统建立好后，后面的逻辑都是围绕着信令系统建立起来的。RTCPeerConnection 对象的建立也不例外。
+
+在客户端，用户要想与远端通话，首先要发送 join 消息，也就是要先进入房间。此时，如果服务器判定用户是合法的，则会给客户端回 joined 消息。
+
+客户端收到 joined 消息后，就要创建 RTCPeerConnection 了，也就是要建立一条与远端通话的音视频数据传输通道。
+
+下面，我们就来看一下 RTCPeerConnection 是如何建立的：
+
+```
+if (!ICEServers) {
+    ICEServers = [NSMutableArray array];
+    [ICEServers addObject:[self defaultSTUNServer]];
+}
+
+RTCConfiguration* configuration = [[RTCConfiguration alloc] init];
+[configuration setIceServers:ICEServers];
+RTCPeerConnection* conn = [factory
+                                 peerConnectionWithConfiguration:configuration
+                                                     constraints:[self defaultPeerConnContraints]
+                                                        delegate:self];
+```
+
+对于 iOS 的 RTCPeerConnection 对象有三个参数：
+
+* 第一个，是 RTCConfiguration 类型的对象，该对象中最重要的一个字段是 iceservers。它里边存放了 stun/turn 服务器地址。其主要作用是用于NAT穿越。对于 NAT 穿越的知识大家可以自行学习。
+
+* 第二个参数，是 RTCMediaConstraints 类型对象，也就是对 RTCPeerConnection 的限制。如，是否接收视频数据？是否接收音频数据？如果要与浏览器互通还要开启 DtlsSrtpKeyAgreement 选项。
+
+* 第三个参数，是委拖类型。相当于给 RTCPeerConnection 设置一个观察者。这样RTCPeerConnection 可以将一个状态/信息通过它通知给观察者。但它并不属于观察者模式，这一点大家一定要清楚。
+
+RTCPeerConnection 对象创建好后，接下来我们介绍的是整个实时通话过程中，最重要的一部分知识，那就是 媒体协商。
+
+### 媒体协商
+
+首先，我们要知道媒体协商内容使用是 SDP 协议，不了解这部分知识的同学可以自行学习。其次，我们要清楚整体媒体协商的过程。
+
+A 与 B 进行通话，通话的发起方，首先要创建 Offer 类型的 SDP 内容。之后调用 RTCPeerConnection 对象的 setLocalDescription 方法，将 Offer 保存到本地。
+
+紧接着，将 Offer 发送给服务器。然后，通过信令服务器中转到被呼叫方。被呼叫方收到 Offer 后，调用它的 RTCPeerConnection 对象的 setRemoteDescription 方法，将远端的 Offer 保存起来。
+
+之后，被呼到方创建 Answer 类型的 SDP 内容，并调用 RTCPeerConnection 对象的 setLocalDescription 方法将它存储到本地。
+
+同样的，它也要将 Answer 发送给服务器。服务器收到该消息后，不做任何处理，直接中转给呼叫方。呼叫方收到 Answer 后，调用 setRemoteDescription 将其保存起来。
+
+通过上面的步骤，整个媒体协商部分就完成了。
+
+下面我们就具体看看，在 iOS 端是如何实现这个逻辑的：
+
+iOS 端的媒体协商过程与 Android/JS 端是一模一样的。
+
+```
+[peerConnection offerForConstraints:[self defaultPeerConnContraints]
+                  completionHandler:^(RTCSessionDescription * _Nullable sdp, NSError * _Nullable error) {
+                      if(error){
+                          NSLog(@"Failed to create offer SDP, err=%@", error);
+                      } else {
+                          __weak RTCPeerConnection* weakPeerConnction = self->peerConnection;
+                          [self setLocalOffer: weakPeerConnction withSdp: sdp];
+                      }
+                  }];
+```
+
+在iOS端使用 RTCPeerConnection 对象的 offerForConstraints 方法创建 Offer SDP。它有两个参数：
+
+* 一个是 RTCMediaConstraints 类型的参数，该参数我们在前面创建 RTCPeerConnection 对象时介绍过，这里不在赘述。
+
+* 另一个参数是一个匿名回调函数。可以通过对 error 是否为空来判定 offerForConstraints 方法有没有执行成功。如果执行成功了，参数 sdp 就是创建好的 SDP 内容。
+
+如果成功获得了 sdp，按照之前的处理流程描述，我们首先要将它只存到本地；然后再将它发送给他务器，服务器中转给另一端。
+
+我们的代码也是严格按照这个过程来的。在上面代码中 setLocalOffer 方法就是做这件事儿。具体代码如下：
+
+```
+[pc setLocalDescription:sdp completionHandler:^(NSError * _Nullable error) {
+        if (!error) {
+            NSLog(@"Successed to set local offer sdp!");
+        }else{
+            NSLog(@"Failed to set local offer sdp, err=%@", error);
+        }
+    }];
+    
+__weak NSString* weakMyRoom = myRoom;
+dispatch_async(dispatch_get_main_queue(), ^{
+    
+    NSDictionary* dict = [[NSDictionary alloc] initWithObjects:@[@"offer", sdp.sdp]
+                                                       forKeys: @[@"type", @"sdp"]];
+    
+    [[SignalClient getInstance] sendMessage: weakMyRoom
+                                    withMsg: dict];
+});
+```
+
+从上面的代码可以清楚的看出，它做了两件事儿。一是调用 setLocalDescription 方法将 sdp 保存到本地；另一件事儿就是发送消息；
+
+所以，通过上面的描述大家也就知道后面的所有逻辑了。这里我们就不一一展开来讲了。
+
+当整个协商完成之后，紧接着，在WebRTC底层就会进行音视频数据的传输。如果远端的视频数据到达本地后，我们就需要将它展示到界面上。这又是如何做到的呢？
+
+### 渲染远端视频
+
+大家是否还记得，在我们创建 RTCPeerConnection 对象时，同时给RTCPeerConnection设置了一个委拖，在我们的项目中就是 CallViewController 对象。在该对象中我们实现了所有 RTCPeerConnection对象的代理方法。其中比较关键的有下面几个：
+
+* (void)peerConnection:(RTCPeerConnection *)peerConnection
+didGenerateIceCandidate:(RTCIceCandidate *)candidate；该方法用于收集可用的 Candidate。
+
+* (void)peerConnection:(RTCPeerConnection *)peerConnection
+didChangeIceConnectionState:(RTCIceConnectionState)newState；当 ICE 连接状态发生变化时会触发该方法
+
+* (void)peerConnection:(RTCPeerConnection *)peerConnection
+didAddReceiver:(RTCRtpReceiver *)rtpReceiver
+streams:(NSArray<RTCMediaStream *> *)mediaStreams；该方法在侦听到远端 track 时会触发。
+
+那么，什么时候开始渲染远端视频呢？当有远端视频流过来的时候，就会触发 
+
+(void)peerConnection:(RTCPeerConnection *)peerConnection
+didAddReceiver:(RTCRtpReceiver *)rtpReceiver
+streams:(NSArray<RTCMediaStream *> *)mediaStreams 方法。
+
+所以我们只需要在该方法中写一些逻辑即可。
+
+当上面的函数被调用后，我们可以通过 rtpReceiver 参数获取到 track。这个track有可能是音频trak，也有可能是视频trak。所以，我们首先要对 track 做个判断，看其是视频还是音频。
+
+如果是视频的话，就将remoteVideoView加入到trak中，相当于给track添加了一个观察者，这样remoteVideoView就可以从track获取到视频数据了。在 remoteVideoView 实现了渲染方法，一量收到数据就会直接进行渲染。最终，我们就可以看到远端的视频了。
+
+具体代码如下：
+
+```
+RTCMediaStreamTrack* track = rtpReceiver.track;
+if([track.kind isEqualToString:kRTCMediaStreamTrackKindVideo]){
+   
+    if(!self.remoteVideoView){
+        NSLog(@"error:remoteVideoView have not been created!");
+        return;
+    }
+    
+    remoteVideoTrack = (RTCVideoTrack*)track;
+  	
+  	 [remoteVideoTrack addRenderer: self.remoteVideoView];
+}
+```
+
+通过上面的代码，我们就可以将远端传来的视频展示出来了。
+
