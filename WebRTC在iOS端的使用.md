@@ -161,6 +161,7 @@ Amy与Bob进行通话，通话的发起方(Amy)，首先要创建Offer类型的S
 
 ![](https://upload-images.jianshu.io/upload_images/10517766-a6f93f4b351a77ce.png)
 
+
 通过上面的步骤，整个媒体协商部分就完成了
 
 ```
