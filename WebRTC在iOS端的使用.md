@@ -160,7 +160,7 @@ Amy与Bob进行通话，通话的发起方(Amy)，首先要创建Offer类型的S
 同样的，它也要将Answer发送给服务器。服务器收到该消息后，不做任何处理，直接中转给呼叫方。呼叫方收到Answer后，调用setRemoteDescription将其保存起来
 
 ![](https://upload-images.jianshu.io/upload_images/10517766-a6f93f4b351a77ce.png)
-
+![](https://github.com/BranPeng/FFmpeg/blob/master/10517766-a6f93f4b351a77ce.png)
 
 通过上面的步骤，整个媒体协商部分就完成了
 
