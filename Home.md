@@ -23,3 +23,5 @@ Welcome to the FFmpeg wiki!
 [iOS完整文件拉流解析解码同步渲染音视频流](https://juejin.im/post/5d216633e51d4555fd20a3b9)
 
 [iOS利用VideoToolbox实现视频硬解码](https://juejin.im/post/5d1243b75188257b791527d5)
+
+[iOS解码关于视频中带B帧排序问题](https://juejin.im/post/5d1385c751882532531bca11)
