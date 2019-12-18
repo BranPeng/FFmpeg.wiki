@@ -13,3 +13,13 @@ Welcome to the FFmpeg wiki!
 [FFmpeg学习之六（常用结构体）](https://blog.csdn.net/kyl282889543/article/details/97630124)
 
 [FFmpeg学习之七（视音频流缓存）](https://blog.csdn.net/kyl282889543/article/details/97885873)
+
+[(推荐阅读)H264, H265硬件编解码基础及码流分析](https://juejin.im/post/5ce9f36bf265da1bbd4b5084)
+
+[iOS视频编码实战VideoToolbox](https://juejin.im/post/5cea08a36fb9a07eab685ceb)
+
+[iOS完整推流采集音视频数据编码同步合成流](https://juejin.im/post/5d28aa28f265da1bb9700af8)
+
+[iOS完整文件拉流解析解码同步渲染音视频流](https://juejin.im/post/5d216633e51d4555fd20a3b9)
+
+[iOS利用VideoToolbox实现视频硬解码](https://juejin.im/post/5d1243b75188257b791527d5)
